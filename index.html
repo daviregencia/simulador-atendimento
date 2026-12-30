@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Simulador de atendimento</title>
+<style>
+  body { margin: 0; min-height: 100dvh; display: grid; place-items: center; padding: 20px; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #e9edf0; color: #16222b; }
+  @media (prefers-color-scheme: dark) { body { background: #0f171c; color: #e6edf1; } form { background: #18232a !important; border-color: #2a3841 !important; } input { background: #0f171c !important; border-color: #2a3841 !important; color: inherit; } }
+  form { background: #fff; border: 1px solid #d5dbe0; border-radius: 14px; padding: 22px; width: 100%; max-width: 380px; }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  input { width: 100%; box-sizing: border-box; border: 1px solid #d5dbe0; border-radius: 8px; padding: 10px; font: inherit; margin-bottom: 10px; }
+  button { width: 100%; border: 0; border-radius: 8px; padding: 11px; background: #1c7c54; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+  p { margin: 10px 0 0; font-size: 13.5px; color: #a23b2a; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<form id="f">
+  <h1>Simulador de atendimento</h1>
+  <input id="s" type="password" placeholder="Senha" aria-label="Senha" autocomplete="current-password" autofocus>
+  <button type="submit">Entrar</button>
+  <p id="m" role="alert"></p>
+</form>
+<script>
+const DADOS = { sal: "", iv: "", it: 600000, c: "" };
+const b = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+document.getElementById('f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const m = document.getElementById('m'); m.textContent = 'Abrindo...';
+  try {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(document.getElementById('s').value), 'PBKDF2', false, ['deriveKey']);
+    const k = await crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b(DADOS.sal), iterations: DADOS.it, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    const html = new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b(DADOS.iv) }, k, b(DADOS.c)));
+    document.open(); document.write(html); document.close();
+  } catch { m.textContent = DADOS.c ? 'Senha incorreta.' : 'Ainda não publicado.'; }
+});
+</script>
+</body>
+</html>
